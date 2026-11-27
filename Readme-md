@@ -13,3 +13,6 @@ y como crear entorno y activar
     py - m venv -venv
 
 git --=  source .venv/Scripts/activate
+
+
+pip install bcrypt
