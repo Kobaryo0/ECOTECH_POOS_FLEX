@@ -149,29 +149,34 @@ class Empleado:
             )
         return fecha_inicio_contrato
 
-    #@staticmethod #se le pidio a la IA corregir salario debido que lo ingresaba como texto 
-    #def validar_salario(salario: int | float | str) -> float:
-        if isinstance(salario, bool):
-            raise ValueError("El salario debe ser un número.")
-        if isinstance(salario, str):
-            try:
-                salario = float(salario.strip())
-            except ValueError:
-                raise ValueError("El salario debe ser un número válido.")
-        elif not isinstance(salario, (int, float)):
-            raise ValueError("El salario debe ser un número.")
+    # @staticmethod #se le pidio a la IA corregir salario debido que lo ingresaba como texto 
+    # def validar_salario(salario: int | float | str) -> float:
+    #     if isinstance(salario, bool):
+    #         raise ValueError("El salario debe ser un número.")
+    #     if isinstance(salario, str):
+    #         try:
+    #             salario = float(salario.strip())
+    #         except ValueError:
+    #             raise ValueError("El salario debe ser un número válido.")
+    #     elif not isinstance(salario, (int, float)):
+    #         raise ValueError("El salario debe ser un número.")
 
-        if not (Empleado.MIN_SALARIO <= salario <= Empleado.MAX_SALARIO):
-            raise ValueError(
-                f"El salario debe estar entre {Empleado.MIN_SALARIO} y {Empleado.MAX_SALARIO}."
-            )
-        return float(salario)
+    #     if not (Empleado.MIN_SALARIO <= salario <= Empleado.MAX_SALARIO):
+    #         raise ValueError(
+    #             f"El salario debe estar entre {Empleado.MIN_SALARIO} y {Empleado.MAX_SALARIO}."
+    #         )
+    #     return float(salario)
 
     @classmethod
     def validar_salario(cls, salario):
-        if isinstance(salario, bool) or not isinstance(salario, (int, float, Decimal)):
+        if isinstance(salario, bool):
             raise ValueError("El salario debe ser un número.")
-        salario = float(salario)
+        if isinstance(salario, str):
+            salario = salario.strip()
+        try:
+            salario = float(salario)
+        except (TypeError, ValueError):
+            raise ValueError("El salario debe ser un número.")
         if salario <= 0:
             raise ValueError("El salario debe ser mayor a cero.")
         return salario

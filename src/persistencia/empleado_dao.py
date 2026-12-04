@@ -173,6 +173,14 @@ class EmpleadoDAO:
         )
 
     @staticmethod
-    def eliminar(id_empleado):
+    def eliminar(empleado_id: int) -> bool:
         conexion = abrir_conexion()
         cursor = conexion.cursor()
+        marcador = "?" if obtener_motor() == "sqlite" else "%s"
+
+        sql = f"DELETE FROM empleado WHERE id = {marcador}"
+        cursor.execute(sql, (empleado_id,))
+        eliminado = cursor.rowcount > 0
+        conexion.commit()
+        conexion.close()
+        return eliminado
