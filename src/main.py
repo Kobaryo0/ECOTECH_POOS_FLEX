@@ -18,6 +18,8 @@ def mostrar_mi_ficha(usuario_actual):
         print(f"Nombre      : {empleado.nombre}")
         print(f"Correo      : {empleado.correo}")
         print(f"Teléfono    : {empleado.telefono}")
+        if hasattr(empleado, "direccion"):
+            print(f"Dirección   : {empleado.direccion}")
         print(f"Contrato    : {empleado.fecha_inicio_contrato}")
     except (PermissionError, LookupError) as error:
         print(f"Acceso denegado: {error}")
@@ -34,6 +36,8 @@ def menu_principal(usuario_actual):
             print("3. Gestión de Proyectos")
             print("4. Generar informes")
             print("5. Registrar cuenta de usuario")
+        else:
+            print("3. Proyectos (Listar / Resumen de horas)")
 
         print("6. Consultar mi ficha")
         print("7. Indicadores económicos (UF / Dólar)")
@@ -50,8 +54,7 @@ def menu_principal(usuario_actual):
                 exigir_admin(usuario_actual)
                 menu_departamentos()
             elif opcion == "3":
-                exigir_admin(usuario_actual)
-                menu_proyectos()
+                menu_proyectos(usuario_actual)
             elif opcion == "4":
                 exigir_admin(usuario_actual)
                 menu_reportes()
