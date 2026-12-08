@@ -2,11 +2,52 @@
 from persistencia.conexion import abrir_conexion, obtener_motor
 
 
+def _columna_existe(cursor, motor: str, tabla: str, columna: str) -> bool:
+    if motor == "sqlite":
+        cursor.execute(f"PRAGMA table_info({tabla});")
+        return any(fila[1] == columna for fila in cursor.fetchall())
+    else:
+        cursor.execute(
+            """
+            SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = %s
+              AND COLUMN_NAME = %s
+            """,
+            (tabla, columna),
+        )
+        return cursor.fetchone() is not None
+
+
+def _asegurar_columnas(cursor, motor: str):
+    if motor == "sqlite":
+        alteraciones = [
+            ("proyecto", "estado", "TEXT NOT NULL DEFAULT 'ABIERTO'"),
+            ("proyecto", "fecha_cierre", "TEXT"),
+            ("proyecto", "cerrado_por", "INTEGER"),
+            ("registro_tiempo", "estado", "TEXT NOT NULL DEFAULT 'PENDIENTE'"),
+            ("registro_tiempo", "motivo_rechazo", "TEXT"),
+        ]
+    else:
+        alteraciones = [
+            ("proyecto", "estado", "VARCHAR(20) NOT NULL DEFAULT 'ABIERTO'"),
+            ("proyecto", "fecha_cierre", "DATETIME NULL"),
+            ("proyecto", "cerrado_por", "INT NULL"),
+            ("registro_tiempo", "estado", "VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE'"),
+            ("registro_tiempo", "motivo_rechazo", "TEXT NULL"),
+        ]
+
+    for tabla, columna, definicion in alteraciones:
+        if not _columna_existe(cursor, motor, tabla, columna):
+            cursor.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {definicion};")
+
+
 def crear_tablas():
     conexion = abrir_conexion()
     cursor = conexion.cursor()
+    motor = obtener_motor()
 
-    if obtener_motor() == "sqlite":
+    if motor == "sqlite":
         sql_departamento = '''
         CREATE TABLE IF NOT EXISTS departamento (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -20,6 +61,7 @@ def crear_tablas():
             nombre TEXT NOT NULL,
             correo TEXT NOT NULL UNIQUE,
             telefono TEXT NOT NULL,
+            direccion TEXT NOT NULL,
             fecha_inicio_contrato TEXT NOT NULL,
             salario REAL NOT NULL,
             departamento_id INTEGER,
@@ -42,7 +84,11 @@ def crear_tablas():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nombre TEXT NOT NULL,
             departamento_id INTEGER,
-            FOREIGN KEY (departamento_id) REFERENCES departamento(id) ON DELETE SET NULL
+            estado TEXT NOT NULL DEFAULT 'ABIERTO',
+            fecha_cierre TEXT,
+            cerrado_por INTEGER,
+            FOREIGN KEY (departamento_id) REFERENCES departamento(id) ON DELETE SET NULL,
+            FOREIGN KEY (cerrado_por) REFERENCES usuario(id) ON DELETE SET NULL
         );
         '''
         sql_empleado_proyecto = '''
@@ -63,6 +109,8 @@ def crear_tablas():
             horario_cursado TEXT NOT NULL,
             horas_trabajadas REAL NOT NULL,
             descripcion TEXT NOT NULL,
+            estado TEXT NOT NULL DEFAULT 'PENDIENTE',
+            motivo_rechazo TEXT,
             FOREIGN KEY (empleado_id) REFERENCES empleado(id) ON DELETE CASCADE,
             FOREIGN KEY (proyecto_id) REFERENCES proyecto(id) ON DELETE SET NULL
         );
@@ -83,6 +131,7 @@ def crear_tablas():
             telefono VARCHAR(20) NOT NULL,
             fecha_inicio_contrato DATE NOT NULL,
             salario DECIMAL(10, 2) NOT NULL,
+            direccion VARCHAR(150) NOT NULL,
             departamento_id INT NULL,
             FOREIGN KEY (departamento_id) REFERENCES departamento(id) ON DELETE SET NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -103,7 +152,11 @@ def crear_tablas():
             id INT PRIMARY KEY AUTO_INCREMENT,
             nombre VARCHAR(100) NOT NULL,
             departamento_id INT NULL,
-            FOREIGN KEY (departamento_id) REFERENCES departamento(id) ON DELETE SET NULL
+            estado VARCHAR(20) NOT NULL DEFAULT 'ABIERTO',
+            fecha_cierre DATETIME NULL,
+            cerrado_por INT NULL,
+            FOREIGN KEY (departamento_id) REFERENCES departamento(id) ON DELETE SET NULL,
+            FOREIGN KEY (cerrado_por) REFERENCES usuario(id) ON DELETE SET NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         '''
         sql_empleado_proyecto = '''
@@ -124,6 +177,8 @@ def crear_tablas():
             horario_cursado VARCHAR(50) NOT NULL,
             horas_trabajadas DECIMAL(5, 2) NOT NULL,
             descripcion TEXT NOT NULL,
+            estado VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
+            motivo_rechazo TEXT NULL,
             FOREIGN KEY (empleado_id) REFERENCES empleado(id) ON DELETE CASCADE,
             FOREIGN KEY (proyecto_id) REFERENCES proyecto(id) ON DELETE SET NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -143,6 +198,9 @@ def crear_tablas():
         PRIMARY KEY (codigo, fecha)
     );
     """)
+
+    _asegurar_columnas(cursor, motor)
+
     conexion.commit()
     conexion.close()
 

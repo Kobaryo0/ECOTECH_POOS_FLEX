@@ -12,18 +12,21 @@ class Empleado:
     MAX_CORREO=150
     MIN_SALARIO=1
     MAX_SALARIO=10000000
+    MIN_DIRECCION=1
+    MAX_DIRECCION=150
     MIN_TELEFONO=7
     MAX_TELEFONO=15
 
 
         
     def __init__(self, run: str, nombre: str, correo: str, telefono: str,
-                 fecha_inicio_contrato: date, salario: float,
+                 fecha_inicio_contrato: date, salario: float, direccion: str = "sin direccion registrada",
                  id: int | None = None, departamento: Departamento | None = None):
         self.run = run
         self.nombre = nombre
         self.correo = correo
         self.telefono = telefono
+        self.direccion = direccion
         self.fecha_inicio_contrato = fecha_inicio_contrato
         self.salario = salario
         self.id = id
@@ -71,6 +74,7 @@ class Empleado:
         \n correo: {self.correo}
         \n telefono: {self.telefono}
         \n fecha de inicio de contrato: {self.fecha_inicio_contrato}
+        \n direccion: {self.direccion}
         \n salario: {self.salario}
         \n id: {self.id}"""
 
@@ -167,6 +171,17 @@ class Empleado:
     #         )
     #     return float(salario)
 
+    @staticmethod
+    def validar_direccion(direccion: str) -> str:
+        if not isinstance(direccion, str):
+            raise ValueError("La dirección debe ser texto.")
+        direccion = direccion.strip()
+        if not (Empleado.MIN_DIRECCION <= len(direccion) <= Empleado.MAX_DIRECCION):
+            raise ValueError(
+                f"La dirección debe tener entre {Empleado.MIN_DIRECCION} y {Empleado.MAX_DIRECCION} caracteres."
+            )
+        return direccion
+
     @classmethod
     def validar_salario(cls, salario):
         if isinstance(salario, bool):
@@ -247,6 +262,15 @@ class Empleado:
         if valor is not None and not isinstance(valor, Departamento):
             raise ValueError("El departamento debe ser existir.")
         self._departamento = valor
+
+#direccion
+    @property
+    def direccion(self):
+        return self._direccion
+
+    @direccion.setter
+    def direccion(self, valor):
+        self._direccion = self.validar_direccion(valor)
 
 #id
    # @property

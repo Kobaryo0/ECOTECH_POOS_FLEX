@@ -25,14 +25,17 @@ class EmpleadoDAO:
         dep_id = empleado.departamento.id if empleado.departamento else None
 
         sql = f"""
-        INSERT INTO empleado (run, nombre, correo, telefono, fecha_inicio_contrato, salario, departamento_id)
-        VALUES ({marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador})
+        INSERT INTO empleado (
+            run, nombre, correo, telefono, direccion, fecha_inicio_contrato, salario, departamento_id
+        )
+        VALUES ({marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador})
         """
         cursor.execute(sql, (
             empleado.run,
             empleado.nombre,
             empleado.correo,
             empleado.telefono,
+            empleado.direccion,
             empleado.fecha_inicio_contrato.isoformat(),
             empleado.salario,
             dep_id
@@ -48,7 +51,7 @@ class EmpleadoDAO:
         cursor = conexion.cursor()
         sql = """
         SELECT e.id, e.run, e.nombre, e.correo, e.telefono,
-               e.fecha_inicio_contrato, e.salario,
+               e.direccion, e.fecha_inicio_contrato, e.salario,
                d.id, d.nombre
         FROM empleado e
         LEFT JOIN departamento d ON e.departamento_id = d.id
@@ -57,8 +60,8 @@ class EmpleadoDAO:
         empleados = []
         for fila in cursor.fetchall():
             departamento = None
-            if fila[7] is not None:
-                departamento = Departamento(id=fila[7], nombre=fila[8])
+            if fila[8] is not None:
+                departamento = Departamento(id=fila[8], nombre=fila[9])
 
             emp = Empleado(
                 id=fila[0],
@@ -66,8 +69,9 @@ class EmpleadoDAO:
                 nombre=fila[2],
                 correo=fila[3],
                 telefono=fila[4],
-                fecha_inicio_contrato=fila[5],
-                salario=fila[6],
+                direccion=fila[5],
+                fecha_inicio_contrato=fila[6],
+                salario=float(fila[7]),
                 departamento=departamento
             )
             empleados.append(emp)
@@ -87,6 +91,7 @@ class EmpleadoDAO:
             nombre = {marcador},
             correo = {marcador},
             telefono = {marcador},
+            direccion = {marcador},
             fecha_inicio_contrato = {marcador},
             salario = {marcador},
             departamento_id = {marcador}
@@ -97,6 +102,7 @@ class EmpleadoDAO:
             empleado.nombre,
             empleado.correo,
             empleado.telefono,
+            empleado.direccion,
             str(empleado.fecha_inicio_contrato),
             empleado.salario,
             dep_id,
@@ -112,7 +118,7 @@ class EmpleadoDAO:
         marcador = "?" if obtener_motor() == "sqlite" else "%s"
         sql = f"""
         SELECT e.id, e.run, e.nombre, e.correo, e.telefono,
-               e.fecha_inicio_contrato, e.salario,
+               e.direccion, e.fecha_inicio_contrato, e.salario,
                d.id, d.nombre
         FROM empleado e
         LEFT JOIN departamento d ON e.departamento_id = d.id
@@ -126,15 +132,16 @@ class EmpleadoDAO:
         if fila is None:
             return None
 
-        departamento = Departamento(id=fila[7], nombre=fila[8]) if fila[7] is not None else None
+        departamento = Departamento(id=fila[8], nombre=fila[9]) if fila[8] is not None else None
         return Empleado(
             id=fila[0],
             run=fila[1],
             nombre=fila[2],
             correo=fila[3],
             telefono=fila[4],
-            fecha_inicio_contrato=fila[5],
-            salario=float(fila[6]),
+            direccion=fila[5],
+            fecha_inicio_contrato=fila[6],
+            salario=float(fila[7]),
             departamento=departamento
         )
 
@@ -146,7 +153,7 @@ class EmpleadoDAO:
         marcador = "?" if obtener_motor() == "sqlite" else "%s"
         sql = f"""
         SELECT e.id, e.run, e.nombre, e.correo, e.telefono,
-               e.fecha_inicio_contrato, e.salario,
+               e.direccion, e.fecha_inicio_contrato, e.salario,
                d.id, d.nombre
         FROM empleado e
         LEFT JOIN departamento d ON e.departamento_id = d.id
@@ -160,15 +167,16 @@ class EmpleadoDAO:
         if fila is None:
             return None
 
-        departamento = Departamento(id=fila[7], nombre=fila[8]) if fila[7] is not None else None
+        departamento = Departamento(id=fila[8], nombre=fila[9]) if fila[8] is not None else None
         return Empleado(
             id=fila[0],
             run=fila[1],
             nombre=fila[2],
             correo=fila[3],
             telefono=fila[4],
-            fecha_inicio_contrato=fila[5],
-            salario=float(fila[6]),
+            direccion=fila[5],
+            fecha_inicio_contrato=fila[6],
+            salario=float(fila[7]),
             departamento=departamento
         )
 

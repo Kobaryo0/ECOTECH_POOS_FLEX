@@ -1,12 +1,7 @@
-from dominio import empleado
-from dominio import departamento
 from dominio.empleado import Empleado
 from persistencia.empleado_dao import EmpleadoDAO
 from persistencia.departamento_dao import DepartamentoDAO
-from dominio.departamento import Departamento
-from dominio.proyecto import Proyecto
 from persistencia.proyecto_dao import ProyectoDAO
-
 
 
 def solicitar_datos(txt, value):
@@ -16,6 +11,7 @@ def solicitar_datos(txt, value):
             return value(valor)
         except ValueError as error:
             print(f"{txt} inválido: {error}")
+
 
 def solicitar_id():
     while True:
@@ -30,9 +26,7 @@ def solicitar_id():
             return id_empleado
 
 
-
 def crear_empleado():
-    
     while True:
         run = solicitar_datos("RUN (ej: 12345678-9)", Empleado.validar_run)
         if EmpleadoDAO.existe_run(run):
@@ -44,21 +38,23 @@ def crear_empleado():
 
     nombre = solicitar_datos("Nombre", Empleado.validar_nombre)
     correo = solicitar_datos("Correo", Empleado.validar_correo)
-    telefono = solicitar_datos("Telefono", Empleado.validar_telefono)
+    telefono = solicitar_datos("Teléfono", Empleado.validar_telefono)
+    direccion = solicitar_datos("Dirección", Empleado.validar_direccion)
     fecha_inicio_contrato = solicitar_datos("Fecha de inicio de contrato (YYYY-MM-DD)", Empleado.validar_fecha_inicio_contrato)
     salario = solicitar_datos("Salario", Empleado.validar_salario)
+
     empleado = Empleado(
         run=run,
         nombre=nombre,
         correo=correo,
         telefono=telefono,
+        direccion=direccion,
         fecha_inicio_contrato=fecha_inicio_contrato,
         salario=salario
     )
     EmpleadoDAO.insertar(empleado)
     print(f"Empleado registrado. ID: {empleado.id} | RUN: {empleado.run}")
 
-    
 
 def listar_empleados():
     opcion = input("\n1. Listar todos los empleados\n2. Buscar empleado (ID) por RUN\n0. Volver\nOpción: ").strip()
@@ -79,7 +75,7 @@ def listar_empleados():
         print(
             f"\nEmpleado encontrado -> ID: {empleado.id} | RUN: {empleado.run} | "
             f"Nombre: {empleado.nombre} | Correo: {empleado.correo} | "
-            f"Departamento: {dep} | Proyectos: {proys_txt}"
+            f"Dirección: {empleado.direccion} | Departamento: {dep} | Proyectos: {proys_txt}"
         )
         return
 
@@ -96,29 +92,36 @@ def listar_empleados():
             proys_txt = ", ".join(p.nombre for p in proyectos) if proyectos else "Sin proyectos"
             print(
                 f"ID: {empleado.id} | RUN: {empleado.run} | Nombre: {empleado.nombre} | "
-                f"Correo: {empleado.correo} | Departamento: {dep} | Proyectos: {proys_txt}"
+                f"Correo: {empleado.correo} | Dirección: {empleado.direccion} | "
+                f"Departamento: {dep} | Proyectos: {proys_txt}"
             )
         return
 
     print("Opción no válida.")
 
+
 def modificar_empleado():
     id_empleado = solicitar_id()
-    empleados = EmpleadoDAO.listar()
-    empleado_a_modificar = next((e for e in empleados if e.id == id_empleado), None)
+    empleado_a_modificar = EmpleadoDAO.buscar_por_id(id_empleado)
     if empleado_a_modificar is None:
         print(f"No se encontró un empleado con ID {id_empleado}.")
         return
 
-    print(f"Modificando empleado: ID: {empleado_a_modificar.id}, Nombre: {empleado_a_modificar.nombre}, Correo: {empleado_a_modificar.correo}, Teléfono: {empleado_a_modificar.telefono}, Salario: {empleado_a_modificar.salario}")
+    print(
+        f"Modificando empleado -> ID: {empleado_a_modificar.id} | Nombre: {empleado_a_modificar.nombre} | "
+        f"Correo: {empleado_a_modificar.correo} | Teléfono: {empleado_a_modificar.telefono} | "
+        f"Dirección: {empleado_a_modificar.direccion} | Salario: {empleado_a_modificar.salario}"
+    )
     nuevo_nombre = solicitar_datos("Nuevo nombre", Empleado.validar_nombre)
     nuevo_correo = solicitar_datos("Nuevo correo", Empleado.validar_correo)
     nuevo_telefono = solicitar_datos("Nuevo teléfono", Empleado.validar_telefono)
+    nueva_direccion = solicitar_datos("Nueva dirección", Empleado.validar_direccion)
     nuevo_salario = solicitar_datos("Nuevo salario", Empleado.validar_salario)
 
     empleado_a_modificar.nombre = nuevo_nombre
     empleado_a_modificar.correo = nuevo_correo
     empleado_a_modificar.telefono = nuevo_telefono
+    empleado_a_modificar.direccion = nueva_direccion
     empleado_a_modificar.salario = nuevo_salario
 
     EmpleadoDAO.modificar(empleado_a_modificar)
@@ -127,8 +130,7 @@ def modificar_empleado():
 
 def eliminar_empleado():
     id_empleado = solicitar_id()
-    empleados = EmpleadoDAO.listar()
-    empleado_a_eliminar = next((e for e in empleados if e.id == id_empleado), None)
+    empleado_a_eliminar = EmpleadoDAO.buscar_por_id(id_empleado)
     if empleado_a_eliminar is None:
         print(f"No se encontró un empleado con ID {id_empleado}.")
         return
@@ -138,8 +140,10 @@ def eliminar_empleado():
         print("Eliminación cancelada.")
         return
 
-    EmpleadoDAO.eliminar(id_empleado)
-    print("Empleado eliminado exitosamente.")
+    if EmpleadoDAO.eliminar(id_empleado):
+        print("Empleado eliminado exitosamente.")
+    else:
+        print(f"No se pudo eliminar el empleado con ID {id_empleado}.")
 
 
 def asignar_departamento():
@@ -187,7 +191,7 @@ def asignar_departamento():
                 dep_elegido.agregar_empleado(empleado)
                 break
         print("ID inválido. Elige un número de la lista o 0.")
-    
+
     EmpleadoDAO.modificar(empleado)
     nombre_dep = empleado.departamento.nombre if empleado.departamento else "Sin asignar"
     print(f"Departamento '{nombre_dep}' asignado correctamente a {empleado.nombre}.")
@@ -270,8 +274,7 @@ def asignar_proyecto():
     else:
         print("Opción no válida.")
 
-    
-###---------- MENU
+
 def menu_empleados():
     while True:
         print("\n1. Registrar\n2. Listar\n3. Modificar\n4. Eliminar\n5. Asignar Departamento\n6. Asignar Proyecto\n0. Salir")
@@ -291,4 +294,4 @@ def menu_empleados():
         elif opcion == "0":
             break
         else:
-            print("Presione un número válido o 0 paraa salir.")
+            print("Presione un número válido o 0 para salir.")

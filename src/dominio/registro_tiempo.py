@@ -2,6 +2,8 @@ from datetime import date
 
 
 class RegistroTiempo:
+    ESTADOS_VALIDOS = ("PENDIENTE", "APROBADO", "RECHAZADO")
+
     def __init__(
         self,
         empleado_id: int,
@@ -10,6 +12,8 @@ class RegistroTiempo:
         horas_trabajadas: float,
         descripcion: str,
         proyecto_id: int | None = None,
+        estado: str = "PENDIENTE",
+        motivo_rechazo: str | None = None,
         id: int | None = None
     ):
         self.id = id
@@ -19,6 +23,8 @@ class RegistroTiempo:
         self.horario_cursado = self.validar_texto(horario_cursado, "horario cursado")
         self.horas_trabajadas = self.validar_horas(horas_trabajadas)
         self.descripcion = self.validar_texto(descripcion, "descripción")
+        self.estado = self.validar_estado(estado)
+        self.motivo_rechazo = self.validar_motivo_rechazo(self.estado, motivo_rechazo)
 
     @staticmethod
     def validar_empleado_id(valor) -> int:
@@ -60,3 +66,51 @@ class RegistroTiempo:
         if not isinstance(valor, str) or not valor.strip():
             raise ValueError(f"El campo '{campo}' no puede estar vacío.")
         return valor.strip()
+
+    @classmethod
+    def validar_estado(cls, estado: str) -> str:
+        estado_norm = (estado or "PENDIENTE").strip().upper()
+        if estado_norm not in cls.ESTADOS_VALIDOS:
+            raise ValueError(f"Estado inválido. Debe ser uno de: {', '.join(cls.ESTADOS_VALIDOS)}.")
+        return estado_norm
+
+    @staticmethod
+    def validar_motivo_rechazo(estado: str, motivo: str | None) -> str | None:
+        if estado == "RECHAZADO":
+            if not isinstance(motivo, str) or not motivo.strip():
+                raise ValueError("Todo rechazo exige un motivo obligatorio.")
+            return motivo.strip()
+        return None
+
+    def aprobar(self):
+        if self.estado != "PENDIENTE":
+            raise ValueError("Solo se pueden aprobar registros en estado PENDIENTE.")
+        self.estado = "APROBADO"
+        self.motivo_rechazo = None
+
+    def rechazar(self, motivo: str):
+        if self.estado != "PENDIENTE":
+            raise ValueError("Solo se pueden rechazar registros en estado PENDIENTE.")
+        self.motivo_rechazo = self.validar_texto(motivo, "motivo de rechazo")
+        self.estado = "RECHAZADO"
+
+    def corregir_y_reenviar(
+        self,
+        fecha: date | str,
+        horario_cursado: str,
+        horas_trabajadas: float,
+        descripcion: str,
+        proyecto_id: int | None = None
+    ):
+        if self.estado == "APROBADO":
+            raise PermissionError("No se puede editar un registro que ya fue APROBADO.")
+        if self.estado != "RECHAZADO":
+            raise ValueError("Solo los registros RECHAZADOS pueden corregirse y reenviarse a revisión.")
+
+        self.proyecto_id = self.validar_proyecto_id(proyecto_id)
+        self.fecha = self.validar_fecha(fecha)
+        self.horario_cursado = self.validar_texto(horario_cursado, "horario cursado")
+        self.horas_trabajadas = self.validar_horas(horas_trabajadas)
+        self.descripcion = self.validar_texto(descripcion, "descripción")
+        self.estado = "PENDIENTE"
+        self.motivo_rechazo = None
