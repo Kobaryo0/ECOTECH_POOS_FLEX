@@ -208,7 +208,7 @@ class ProyectoDAO:
         finally:
             conexion.close()
 
-    # --- MÉTODOS PARA LA TABLA INTERMEDIA (N:M) ---
+    #MÉTODOS PARA LA TABLA INTERMEDIA 
 
     @staticmethod
     def asignar_empleado(empleado_id: int, proyecto_id: int):

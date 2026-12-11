@@ -26,27 +26,30 @@ def _seleccionar_empleado(usuario_actual: dict) -> int | None:
             print("Ingresa un ID numérico válido.")
 
 
-def _seleccionar_proyecto(empleado_id: int) -> tuple[int | None, str]:
+def _seleccionar_proyecto(empleado_id: int) -> tuple[int | None, str | None]:
     proyectos = ProyectoDAO.listar_proyectos_por_empleado(empleado_id)
 
     if not proyectos:
-        print("Proyecto asociado: No está asignado a ningún proyecto.")
-        return None, "No está asignado a ningún proyecto"
+        print("No puedes registrar tiempo: el empleado no está asignado a ningún proyecto.")
+        return None, None
 
     print("\nProyectos asignados al empleado:")
     ids_abiertos = {}
     for p in proyectos:
         estado_p = getattr(p, "estado", "ABIERTO")
-        etiqueta = f" [{estado_p}]" if estado_p == "CERRADO" else ""
+        etiqueta = f" [{estado_p}]" if estado_p == "CERRADO" else " [ABIERTO]"
         print(f"  - ID: {p.id} | {p.nombre}{etiqueta}")
         if estado_p != "CERRADO":
             ids_abiertos[p.id] = p.nombre
-    print("  - ID: 0 | Sin proyecto asociado")
+
+    if not ids_abiertos:
+        print("No puedes registrar tiempo: todos tus proyectos asignados están CERRADOS.")
+        return None, None
 
     while True:
-        opcion = input("ID del proyecto en el que trabajó (0 si no aplica): ").strip()
+        opcion = input("ID del proyecto en el que trabajó (0 para cancelar): ").strip()
         if opcion == "0":
-            return None, "No está asignado a ningún proyecto"
+            return None, None
         if opcion.isdigit():
             pid = int(opcion)
             if pid in ids_abiertos:
@@ -54,7 +57,7 @@ def _seleccionar_proyecto(empleado_id: int) -> tuple[int | None, str]:
             if any(p.id == pid for p in proyectos):
                 print("Ese proyecto está CERRADO y no admite nuevos registros.")
                 continue
-        print("ID inválido. Elige uno de los proyectos ABIERTOS asignados o 0.")
+        print("ID inválido. Elige uno de los proyectos ABIERTOS listados o 0 para cancelar.")
 
 
 def registrar_tiempo_menu(usuario_actual: dict):
@@ -73,6 +76,8 @@ def registrar_tiempo_menu(usuario_actual: dict):
     print(f"Empleado: {empleado.nombre} (ID: {empleado.id})")
 
     proyecto_id, nombre_proyecto = _seleccionar_proyecto(empleado.id)
+    if proyecto_id is None:
+        return
 
     while True:
         fecha_txt = input(f"Fecha (YYYY-MM-DD) [Enter para hoy {date.today().isoformat()}]: ").strip()
@@ -125,7 +130,7 @@ def registrar_tiempo_menu(usuario_actual: dict):
     print("\n--- REGISTRO GUARDADO (ESTADO: PENDIENTE) ---")
     print(f"ID Registro  : {nuevo_registro.id}")
     print(f"Empleado ID  : {nuevo_registro.empleado_id} ({empleado.nombre})")
-    print(f"Proyecto     : {nombre_proyecto if proyecto_id is None else f'ID {proyecto_id} - {nombre_proyecto}'}")
+    print(f"Proyecto     : ID {proyecto_id} - {nombre_proyecto}")
     print(f"Fecha        : {nuevo_registro.fecha.isoformat()}")
     print(f"Horario      : {nuevo_registro.horario_cursado}")
     print(f"Horas        : {nuevo_registro.horas_trabajadas} hrs")
@@ -148,7 +153,7 @@ def listar_mis_tiempos(usuario_actual: dict):
         proy_txt = (
             f"ID {r['proyecto_id']} ({r['proyecto_nombre']})"
             if r["proyecto_id"] is not None
-            else "No está asignado a ningún proyecto"
+            else "Sin proyecto asociado"
         )
         print(
             f"#{r['id']} | Estado: {r['estado']} | Fecha: {r['fecha']} | "
@@ -205,6 +210,8 @@ def corregir_y_reenviar_menu(usuario_actual: dict):
 
     print(f"\nCorrigiendo registro #{registro.id} (Motivo de rechazo: {registro.motivo_rechazo})")
     proyecto_id, _ = _seleccionar_proyecto(empleado_id)
+    if proyecto_id is None:
+        return
 
     while True:
         fecha_txt = input(f"Nueva fecha (YYYY-MM-DD) [{registro.fecha.isoformat()}]: ").strip()
@@ -248,11 +255,11 @@ def corregir_y_reenviar_menu(usuario_actual: dict):
 
     try:
         registro.corregir_y_reenviar(
+            proyecto_id=proyecto_id,
             fecha=fecha_val,
             horario_cursado=horario_val,
             horas_trabajadas=horas_val,
-            descripcion=desc_val,
-            proyecto_id=proyecto_id
+            descripcion=desc_val
         )
         RegistroTiempoDAO.reenviar_corregido(registro)
         print(f"\nRegistro #{registro.id} corregido y reenviado a revisión (ESTADO: PENDIENTE).")
@@ -291,7 +298,7 @@ def revisar_tiempos_admin(usuario_actual: dict):
             print("El ID no corresponde a un registro pendiente.")
             continue
 
-        decision = input("Acción (1: Aprobar | 2: Rechazar | 0: Cancelar): ").strip()
+        decision = input("Acción (1: Aprobar | 2: Rechazar | 3: Eliminar | 0: Cancelar): ").strip()
         if decision == "0":
             continue
 
@@ -303,10 +310,21 @@ def revisar_tiempos_admin(usuario_actual: dict):
                 motivo = input("Motivo obligatorio del rechazo: ").strip()
                 RegistroTiempoDAO.rechazar(reg_id, motivo)
                 print(f"Registro #{reg_id} RECHAZADO.")
+            elif decision == "3":
+                confirmar = input(f"¿Confirmar eliminación definitiva del registro #{reg_id}? 1-Sí  2-No: ").strip()
+                if confirmar == "1":
+                    if seleccionado["proyecto_id"] is not None:
+                        registro_obj = RegistroTiempoDAO.buscar_por_id(reg_id)
+                        if registro_obj is not None:
+                            registro_obj.validar_eliminacion(usuario_actual.get("rol", ""))
+                    RegistroTiempoDAO.eliminar(reg_id)
+                    print(f"Registro #{reg_id} ELIMINADO.")
+                else:
+                    print("Eliminación cancelada.")
             else:
                 print("Opción no válida.")
         except (ValueError, PermissionError) as error:
-            print(f"Error al procesar revisión: {error}")
+            print(f"Error al procesar acción: {error}")
 
 
 def menu_tiempo(usuario_actual: dict):
@@ -319,7 +337,7 @@ def menu_tiempo(usuario_actual: dict):
         print("2. Consultar historial de tiempo")
         print("3. Corregir y reenviar registro rechazado")
         if es_admin:
-            print("4. Revisar registros pendientes (Aprobar / Rechazar)")
+            print("4. Revisar registros pendientes (Aprobar / Rechazar / Eliminar)")
         print("0. Volver")
 
         opcion = input("Opción: ").strip()

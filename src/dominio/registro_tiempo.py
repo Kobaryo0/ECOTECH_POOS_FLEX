@@ -7,11 +7,11 @@ class RegistroTiempo:
     def __init__(
         self,
         empleado_id: int,
+        proyecto_id: int,
         fecha: date | str,
         horario_cursado: str,
         horas_trabajadas: float,
         descripcion: str,
-        proyecto_id: int | None = None,
         estado: str = "PENDIENTE",
         motivo_rechazo: str | None = None,
         id: int | None = None
@@ -33,11 +33,9 @@ class RegistroTiempo:
         return valor
 
     @staticmethod
-    def validar_proyecto_id(valor) -> int | None:
-        if valor is None:
-            return None
+    def validar_proyecto_id(valor) -> int:
         if not isinstance(valor, int) or valor <= 0:
-            raise ValueError("El ID del proyecto debe ser un entero positivo o nulo.")
+            raise ValueError("Debes asociar un proyecto válido y abierto al registro de tiempo.")
         return valor
 
     @staticmethod
@@ -94,13 +92,19 @@ class RegistroTiempo:
         self.motivo_rechazo = self.validar_texto(motivo, "motivo de rechazo")
         self.estado = "RECHAZADO"
 
+    def validar_eliminacion(self, rol: str):
+        if (rol or "").strip().lower() != "admin":
+            raise PermissionError("Solo un administrador puede eliminar registros de tiempo.")
+        if self.estado != "PENDIENTE":
+            raise ValueError("Solo se pueden eliminar registros en estado PENDIENTE.")
+
     def corregir_y_reenviar(
         self,
+        proyecto_id: int,
         fecha: date | str,
         horario_cursado: str,
         horas_trabajadas: float,
-        descripcion: str,
-        proyecto_id: int | None = None
+        descripcion: str
     ):
         if self.estado == "APROBADO":
             raise PermissionError("No se puede editar un registro que ya fue APROBADO.")

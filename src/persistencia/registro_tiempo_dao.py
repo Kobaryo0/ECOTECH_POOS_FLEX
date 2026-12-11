@@ -7,7 +7,7 @@ class RegistroTiempoDAO:
     @staticmethod
     def _verificar_proyecto_abierto(cursor, marcador: str, proyecto_id: int | None):
         if proyecto_id is None:
-            return
+            raise ValueError("Todo registro de tiempo debe estar asociado a un proyecto abierto.")
         cursor.execute(f"SELECT estado FROM proyecto WHERE id = {marcador}", (proyecto_id,))
         fila = cursor.fetchone()
         if fila is None:
@@ -208,6 +208,39 @@ class RegistroTiempoDAO:
             cursor.execute(
                 f"UPDATE registro_tiempo SET estado = 'RECHAZADO', motivo_rechazo = {marcador} WHERE id = {marcador}",
                 (motivo_limpio, registro_id)
+            )
+            conexion.commit()
+        except Exception:
+            conexion.rollback()
+            raise
+        finally:
+            conexion.close()
+
+    @staticmethod
+    def eliminar(registro_id: int):
+        conexion = abrir_conexion()
+        cursor = conexion.cursor()
+        marcador = "?" if obtener_motor() == "sqlite" else "%s"
+
+        try:
+            cursor.execute(
+                f"SELECT estado, proyecto_id FROM registro_tiempo WHERE id = {marcador}",
+                (registro_id,)
+            )
+            fila = cursor.fetchone()
+            if fila is None:
+                raise ValueError(f"No existe el registro de tiempo ID {registro_id}.")
+
+            estado_actual, proyecto_id = fila[0], fila[1]
+            if proyecto_id is not None:
+                RegistroTiempoDAO._verificar_proyecto_abierto(cursor, marcador, proyecto_id)
+
+            if (estado_actual or "PENDIENTE").upper() != "PENDIENTE":
+                raise ValueError("Solo se pueden eliminar registros que estén en estado PENDIENTE.")
+
+            cursor.execute(
+                f"DELETE FROM registro_tiempo WHERE id = {marcador}",
+                (registro_id,)
             )
             conexion.commit()
         except Exception:
