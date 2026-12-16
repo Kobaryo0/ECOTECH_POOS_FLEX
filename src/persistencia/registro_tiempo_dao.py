@@ -26,16 +26,15 @@ class RegistroTiempoDAO:
 
             sql = f"""
             INSERT INTO registro_tiempo (
-                empleado_id, proyecto_id, fecha, horario_cursado,
+                empleado_id, proyecto_id, fecha,
                 horas_trabajadas, descripcion, estado, motivo_rechazo
             )
-            VALUES ({marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador})
+            VALUES ({marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador}, {marcador})
             """
             cursor.execute(sql, (
                 registro.empleado_id,
                 registro.proyecto_id,
                 registro.fecha.isoformat(),
-                registro.horario_cursado,
                 registro.horas_trabajadas,
                 registro.descripcion,
                 registro.estado,
@@ -57,7 +56,7 @@ class RegistroTiempoDAO:
         marcador = "?" if obtener_motor() == "sqlite" else "%s"
 
         sql = f"""
-        SELECT id, empleado_id, proyecto_id, fecha, horario_cursado,
+        SELECT id, empleado_id, proyecto_id, fecha,
                horas_trabajadas, descripcion, estado, motivo_rechazo
         FROM registro_tiempo
         WHERE id = {marcador}
@@ -74,11 +73,10 @@ class RegistroTiempoDAO:
             empleado_id=f[1],
             proyecto_id=f[2],
             fecha=str(f[3]),
-            horario_cursado=f[4],
-            horas_trabajadas=float(f[5]),
-            descripcion=f[6],
-            estado=f[7] or "PENDIENTE",
-            motivo_rechazo=f[8]
+            horas_trabajadas=float(f[4]),
+            descripcion=f[5],
+            estado=f[6] or "PENDIENTE",
+            motivo_rechazo=f[7]
         )
 
     @staticmethod
@@ -89,7 +87,7 @@ class RegistroTiempoDAO:
 
         sql = f"""
         SELECT r.id, r.empleado_id, r.proyecto_id, p.nombre, p.estado,
-               r.fecha, r.horario_cursado, r.horas_trabajadas, r.descripcion,
+               r.fecha, r.horas_trabajadas, r.descripcion,
                r.estado, r.motivo_rechazo
         FROM registro_tiempo r
         LEFT JOIN proyecto p ON r.proyecto_id = p.id
@@ -109,11 +107,10 @@ class RegistroTiempoDAO:
                 "proyecto_nombre": f[3] if f[3] is not None else "No está asignado a ningún proyecto",
                 "proyecto_estado": (f[4] or "ABIERTO") if f[2] is not None else "SIN_PROYECTO",
                 "fecha": str(f[5]),
-                "horario_cursado": f[6],
-                "horas_trabajadas": float(f[7]),
-                "descripcion": f[8],
-                "estado": f[9] or "PENDIENTE",
-                "motivo_rechazo": f[10]
+                "horas_trabajadas": float(f[6]),
+                "descripcion": f[7],
+                "estado": f[8] or "PENDIENTE",
+                "motivo_rechazo": f[9]
             })
         return resultados
 
@@ -124,7 +121,7 @@ class RegistroTiempoDAO:
 
         sql = """
         SELECT r.id, r.empleado_id, e.nombre, r.proyecto_id, p.nombre, p.estado,
-               r.fecha, r.horario_cursado, r.horas_trabajadas, r.descripcion
+               r.fecha, r.horas_trabajadas, r.descripcion
         FROM registro_tiempo r
         INNER JOIN empleado e ON r.empleado_id = e.id
         LEFT JOIN proyecto p ON r.proyecto_id = p.id
@@ -145,9 +142,8 @@ class RegistroTiempoDAO:
                 "proyecto_nombre": f[4] if f[4] is not None else "Sin proyecto",
                 "proyecto_estado": (f[5] or "ABIERTO") if f[3] is not None else "SIN_PROYECTO",
                 "fecha": str(f[6]),
-                "horario_cursado": f[7],
-                "horas_trabajadas": float(f[8]),
-                "descripcion": f[9]
+                "horas_trabajadas": float(f[7]),
+                "descripcion": f[8]
             })
         return resultados
 
@@ -271,7 +267,6 @@ class RegistroTiempoDAO:
             if estado_bd != "RECHAZADO":
                 raise ValueError("Solo los registros RECHAZADOS pueden corregirse y reenviarse.")
 
-            # Verificar que ni el proyecto anterior ni el nuevo estén cerrados
             RegistroTiempoDAO._verificar_proyecto_abierto(cursor, marcador, proyecto_anterior_id)
             RegistroTiempoDAO._verificar_proyecto_abierto(cursor, marcador, registro.proyecto_id)
 
@@ -279,7 +274,6 @@ class RegistroTiempoDAO:
             UPDATE registro_tiempo
             SET proyecto_id = {marcador},
                 fecha = {marcador},
-                horario_cursado = {marcador},
                 horas_trabajadas = {marcador},
                 descripcion = {marcador},
                 estado = 'PENDIENTE',
@@ -289,7 +283,6 @@ class RegistroTiempoDAO:
             cursor.execute(sql, (
                 registro.proyecto_id,
                 registro.fecha.isoformat(),
-                registro.horario_cursado,
                 registro.horas_trabajadas,
                 registro.descripcion,
                 registro.id

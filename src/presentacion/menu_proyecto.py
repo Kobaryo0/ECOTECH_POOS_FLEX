@@ -65,7 +65,14 @@ def listar_proyectos(usuario_actual: dict):
     else:
         print("\n=== LISTA DE PROYECTOS ===")
         for proyecto in proyectos:
-            print(proyecto.mostrar_datos_proyecto())
+            empleados = ProyectoDAO.listar_empleados_por_proyecto(proyecto.id)
+            if empleados:
+                empleados_txt = "\n  - " + "\n  - ".join(
+                    f"{emp['nombre']} (ID {emp['id']})" for emp in empleados
+                )
+            else:
+                empleados_txt = " Sin empleados asignados"
+            print(f"{proyecto.mostrar_datos_proyecto()} |\nEmpleados:{empleados_txt}\n")
 
 
 def modificar_proyecto(usuario_actual: dict):
@@ -136,19 +143,24 @@ def cerrar_proyecto_menu(usuario_actual: dict):
         )
         return
 
+    resumen_previo = RegistroTiempoDAO.resumen_horas_aprobadas_por_proyecto(id_proyecto)
+    _imprimir_resumen_horas(proyecto, resumen_previo)
+
     print(f"\nVas a cerrar el proyecto: {proyecto.mostrar_datos_proyecto()}")
     print("Advertencia: un proyecto cerrado conserva sus datos pero bloquea nuevos registros y modificaciones.")
-    confirmacion = input("¿Confirmar cierre definitivo? 1-Sí  2-No: ").strip()
+    confirmacion = input("¿Desea cerrar el proyecto? 1-Sí  2-No: ").strip()
     if confirmacion != "1":
         print("Cierre cancelado.")
         return
 
     try:
         admin_id = usuario_actual.get("id")
-        resumen = ProyectoDAO.cerrar_proyecto(id_proyecto, admin_id)
+        ProyectoDAO.cerrar_proyecto(id_proyecto, admin_id)
         proyecto_cerrado = ProyectoDAO.buscar_por_id(id_proyecto)
-        print(f"\nProyecto '{proyecto.nombre}' CERRADO exitosamente.")
-        _imprimir_resumen_horas(proyecto_cerrado, resumen)
+        print(
+            f"\nProyecto '{proyecto_cerrado.nombre}' CERRADO exitosamente "
+            f"(Fecha de cierre: {proyecto_cerrado.fecha_cierre})."
+        )
     except (ValueError, PermissionError) as error:
         print(f"No se pudo cerrar el proyecto: {error}")
 

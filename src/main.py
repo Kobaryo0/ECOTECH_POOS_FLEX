@@ -41,7 +41,7 @@ def menu_principal(usuario_actual):
 
         print("6. Consultar mi ficha")
         print("7. Indicadores económicos (UF / Dólar)")
-        print("8. Registro de tiempo trabajado")
+        print("8. Gestión de tiempo trabajado")
         print("0. Cerrar sesión")
 
         opcion = input("Opción: ").strip()

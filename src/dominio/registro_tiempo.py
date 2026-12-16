@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 
 class RegistroTiempo:
@@ -9,7 +9,6 @@ class RegistroTiempo:
         empleado_id: int,
         proyecto_id: int,
         fecha: date | str,
-        horario_cursado: str,
         horas_trabajadas: float,
         descripcion: str,
         estado: str = "PENDIENTE",
@@ -20,7 +19,6 @@ class RegistroTiempo:
         self.empleado_id = self.validar_empleado_id(empleado_id)
         self.proyecto_id = self.validar_proyecto_id(proyecto_id)
         self.fecha = self.validar_fecha(fecha)
-        self.horario_cursado = self.validar_texto(horario_cursado, "horario cursado")
         self.horas_trabajadas = self.validar_horas(horas_trabajadas)
         self.descripcion = self.validar_texto(descripcion, "descripción")
         self.estado = self.validar_estado(estado)
@@ -40,14 +38,22 @@ class RegistroTiempo:
 
     @staticmethod
     def validar_fecha(valor) -> date:
-        if isinstance(valor, date):
-            return valor
-        if isinstance(valor, str):
+        if isinstance(valor, datetime):
+            fecha_obj = valor.date()
+        elif isinstance(valor, date):
+            fecha_obj = valor
+        elif isinstance(valor, str):
             try:
-                return date.fromisoformat(valor.strip())
+                fecha_obj = date.fromisoformat(valor.strip())
             except ValueError:
                 raise ValueError("La fecha debe tener formato YYYY-MM-DD.")
-        raise ValueError("Fecha inválida.")
+        else:
+            raise ValueError("Fecha inválida.")
+
+        if fecha_obj > date.today():
+            raise ValueError(f"No se permiten fechas futuras (máximo permitido: {date.today().isoformat()}).")
+
+        return fecha_obj
 
     @staticmethod
     def validar_horas(valor) -> float:

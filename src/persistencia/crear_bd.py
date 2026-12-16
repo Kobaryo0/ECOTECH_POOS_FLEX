@@ -106,7 +106,6 @@ def crear_tablas():
             empleado_id INTEGER NOT NULL,
             proyecto_id INTEGER,
             fecha TEXT NOT NULL,
-            horario_cursado TEXT NOT NULL,
             horas_trabajadas REAL NOT NULL,
             descripcion TEXT NOT NULL,
             estado TEXT NOT NULL DEFAULT 'PENDIENTE',
@@ -174,7 +173,6 @@ def crear_tablas():
             empleado_id INT NOT NULL,
             proyecto_id INT NULL,
             fecha DATE NOT NULL,
-            horario_cursado VARCHAR(50) NOT NULL,
             horas_trabajadas DECIMAL(5, 2) NOT NULL,
             descripcion TEXT NOT NULL,
             estado VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
@@ -186,9 +184,9 @@ def crear_tablas():
 
     cursor.execute(sql_departamento)
     cursor.execute(sql_empleado)
+    cursor.execute(sql_usuario)
     cursor.execute(sql_proyecto)
     cursor.execute(sql_empleado_proyecto)
-    cursor.execute(sql_usuario)
     cursor.execute(sql_registro_tiempo)
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS indicador (

@@ -277,17 +277,20 @@ class ProyectoDAO:
         return proyectos
 
     @staticmethod
-    def listar_empleados_por_proyecto(proyecto_id: int) -> list[tuple]:
+    def listar_empleados_por_proyecto(proyecto_id: int) -> list[dict]:
         conexion = abrir_conexion()
         cursor = conexion.cursor()
         marcador = "?" if obtener_motor() == "sqlite" else "%s"
+
         sql = f"""
-        SELECT e.id, e.nombre, e.correo
+        SELECT e.id, e.nombre
         FROM empleado e
         INNER JOIN empleado_proyecto ep ON e.id = ep.empleado_id
         WHERE ep.proyecto_id = {marcador}
+        ORDER BY e.nombre ASC
         """
         cursor.execute(sql, (proyecto_id,))
         filas = cursor.fetchall()
         conexion.close()
-        return filas
+
+        return [{"id": f[0], "nombre": f[1]} for f in filas]

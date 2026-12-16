@@ -90,14 +90,6 @@ def registrar_tiempo_menu(usuario_actual: dict):
             print(f"Fecha inválida: {error}")
 
     while True:
-        horario = input("Horario cursado (ej: 09:00 - 13:00): ").strip()
-        try:
-            horario_val = RegistroTiempo.validar_texto(horario, "horario cursado")
-            break
-        except ValueError as error:
-            print(f"Horario inválido: {error}")
-
-    while True:
         horas_txt = input("Horas trabajadas (ej: 4 o 4.5): ").strip()
         try:
             horas_val = RegistroTiempo.validar_horas(horas_txt)
@@ -118,7 +110,6 @@ def registrar_tiempo_menu(usuario_actual: dict):
             empleado_id=empleado.id,
             proyecto_id=proyecto_id,
             fecha=fecha_val,
-            horario_cursado=horario_val,
             horas_trabajadas=horas_val,
             descripcion=desc_val
         )
@@ -132,7 +123,6 @@ def registrar_tiempo_menu(usuario_actual: dict):
     print(f"Empleado ID  : {nuevo_registro.empleado_id} ({empleado.nombre})")
     print(f"Proyecto     : ID {proyecto_id} - {nombre_proyecto}")
     print(f"Fecha        : {nuevo_registro.fecha.isoformat()}")
-    print(f"Horario      : {nuevo_registro.horario_cursado}")
     print(f"Horas        : {nuevo_registro.horas_trabajadas} hrs")
     print(f"Descripción  : {nuevo_registro.descripcion}")
 
@@ -157,7 +147,7 @@ def listar_mis_tiempos(usuario_actual: dict):
         )
         print(
             f"#{r['id']} | Estado: {r['estado']} | Fecha: {r['fecha']} | "
-            f"Horario: {r['horario_cursado']} | Horas: {r['horas_trabajadas']}h | "
+            f"Horas: {r['horas_trabajadas']}h | "
             f"Proyecto: {proy_txt} | {r['descripcion']}"
         )
         if r["estado"] == "RECHAZADO" and r["motivo_rechazo"]:
@@ -224,16 +214,6 @@ def corregir_y_reenviar_menu(usuario_actual: dict):
             print(f"Fecha inválida: {error}")
 
     while True:
-        horario = input(f"Nuevo horario [{registro.horario_cursado}]: ").strip()
-        if horario == "":
-            horario = registro.horario_cursado
-        try:
-            horario_val = RegistroTiempo.validar_texto(horario, "horario cursado")
-            break
-        except ValueError as error:
-            print(f"Horario inválido: {error}")
-
-    while True:
         horas_txt = input(f"Nuevas horas [{registro.horas_trabajadas}]: ").strip()
         if horas_txt == "":
             horas_txt = str(registro.horas_trabajadas)
@@ -257,7 +237,6 @@ def corregir_y_reenviar_menu(usuario_actual: dict):
         registro.corregir_y_reenviar(
             proyecto_id=proyecto_id,
             fecha=fecha_val,
-            horario_cursado=horario_val,
             horas_trabajadas=horas_val,
             descripcion=desc_val
         )
@@ -281,7 +260,7 @@ def revisar_tiempos_admin(usuario_actual: dict):
             print(
                 f"#{r['id']} | Empleado: {r['empleado_nombre']} (ID {r['empleado_id']}) | "
                 f"Proyecto: {r['proyecto_nombre']} [{r['proyecto_estado']}] | "
-                f"Fecha: {r['fecha']} | Horario: {r['horario_cursado']} | "
+                f"Fecha: {r['fecha']} | "
                 f"Horas: {r['horas_trabajadas']}h | Desc: {r['descripcion']}"
             )
 
